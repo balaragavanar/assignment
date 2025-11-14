@@ -1,0 +1,358 @@
+<!doctype html>
+<!--
+  Shoply PC Store — Enhanced Demo
+  Features added:
+  - User Registration & Login forms with client-side validation (localStorage simulated users)
+  - Orders, Wishlist, Comments & Reviews, Customer Care, and Reporting sections rendered from demo data
+  - UI controls to view Orders, Wishlist, Reviews; ability to add/remove wishlist items; place orders (simulated)
+
+  Save as index.html and open in your browser.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shoply PC Store — Prebuilt Desktops & Accessories</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--accent:#1e90ff;--bg:#f5f6f8;--card:#ffffff;--muted:#6b7280;--radius:12px;font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#111}
+    header{background:linear-gradient(90deg,#0b1220 0%, #122338 100%);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:40}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:700}
+    .logo .mark{background:var(--accent);padding:6px 10px;border-radius:6px;color:#fff}
+    .search{flex:1;display:flex;gap:8px}
+    .search input{flex:1;padding:10px 12px;border-radius:8px;border:0;outline:none}
+    .search button{background:var(--accent);border:0;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+    .header-actions{display:flex;gap:12px;align-items:center}
+    .icon-btn{background:transparent;border:0;color:#fff;cursor:pointer;padding:8px 10px;border-radius:8px}
+
+    .container{max-width:1200px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:260px 1fr;gap:20px}
+
+    .sidebar{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:0 6px 18px rgba(13,14,20,0.06)}
+    .category{font-weight:600;margin-bottom:8px}
+    .cat-list{display:flex;flex-direction:column;gap:8px}
+    .cat{padding:8px 10px;border-radius:8px;cursor:pointer}
+    .cat:hover{background:var(--bg)}
+
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 14px rgba(17,24,39,0.06);display:flex;flex-direction:column}
+    .thumb{height:180px;border-radius:10px;background:#eee;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .title{font-weight:600;margin-top:10px;font-size:15px}
+    .price{margin-top:6px;font-weight:700;color:var(--accent)}
+    .meta{margin-top:6px;color:var(--muted);font-size:13px}
+    .card .actions{margin-top:auto;display:flex;gap:8px}
+    .btn{flex:1;padding:10px;border-radius:8px;border:0;cursor:pointer}
+    .btn-primary{background:#0b1220;color:#fff}
+    .btn-outline{background:transparent;border:1px solid #ddd}
+
+    .panel{background:var(--card);padding:12px;border-radius:12px;margin-bottom:12px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .cart-panel{position:fixed;right:18px;top:80px;width:360px;max-height:72vh;background:var(--card);box-shadow:0 20px 50px rgba(2,6,23,0.2);border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:12px;z-index:60}
+    .cart-item{display:flex;gap:10px;align-items:center}
+    .cart-item img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+    .cart-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:flex;align-items:center;justify-content:center;z-index:80}
+    .modal{background:var(--card);width:90%;max-width:900px;border-radius:12px;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .modal img{width:100%;height:420px;object-fit:cover;border-radius:10px}
+    .close-btn{position:absolute;right:18px;top:18px;border:0;background:#fff;padding:6px 8px;border-radius:6px;cursor:pointer}
+
+    form .row{display:flex;gap:8px}
+    form input, form select, form textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #e6e6e6}
+    .error{color:#b00020;font-size:13px;margin-top:6px}
+    .success{color:green;font-size:13px;margin-top:6px}
+
+    @media (max-width:900px){.container{grid-template-columns:1fr}.sidebar{order:2}.cart-panel{right:8px;width:300px}.modal{grid-template-columns:1fr}.modal img{height:280px}}
+
+    footer{max-width:1200px;margin:28px auto;padding:14px 16px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><div class="mark">PC</div><div>Shoply PC Store</div></div>
+    <div class="search" role="search">
+      <input id="searchInput" placeholder="Search prebuilt desktops, GPUs, keyboards, monitors..." />
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="loginBtn">Sign In</button>
+      <button class="icon-btn" id="cartToggle">🛒 <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="section-title"><strong>Account</strong><button id="openRegister" class="btn btn-outline" style="padding:6px 8px">Register</button></div>
+        <div id="accountSummary" class="small">Not signed in.</div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title"><strong>Quick Links</strong></div>
+        <div class="cat-list">
+          <div class="cat" onclick="showSection('orders')">Orders</div>
+          <div class="cat" onclick="showSection('wishlist')">Wishlist</div>
+          <div class="cat" onclick="showSection('reviews')">Comments & Reviews</div>
+          <div class="cat" onclick="showSection('support')">Customer Care</div>
+          <div class="cat" onclick="showSection('report')">Reporting Options</div>
+        </div>
+      </div>
+
+      <div class="panel small">
+        Demo store • Click any Quick Link to view content. Use Register / Sign In to test validation.
+      </div>
+    </aside>
+
+    <section>
+      <div class="section-title"><h2 style="margin:0">Top PC Picks</h2><div class="small">Showing <span id="resultsCount">0</span> products</div></div>
+      <div class="products" id="productsGrid"></div>
+
+      <!-- Dynamic sections for Orders, Wishlist, Reviews, Support, Reporting -->
+      <div id="dynamicArea" style="margin-top:18px"></div>
+    </section>
+  </main>
+
+  <footer>Shoply PC Store Demo — Prebuilt desktops, GPUs, monitors, keyboards & more.</footer>
+
+  <!-- Cart panel -->
+  <div id="cartPanel" class="cart-panel" style="display:none">
+    <h3 style="margin:0">Your Cart</h3>
+    <div id="cartItems"></div>
+    <div class="cart-footer">
+      <div><strong>Total:</strong> ₹<span id="cartTotal">0</span></div>
+      <button id="checkoutBtn" class="btn btn-primary">Checkout</button>
+    </div>
+  </div>
+
+  <!-- Modal for product details -->
+  <div id="modalBackdrop" class="modal-backdrop" style="display:none">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div>
+        <img id="modalImg" src="" alt="product" />
+      </div>
+      <div>
+        <button class="close-btn" id="modalClose">✕</button>
+        <h3 id="modalTitle"></h3>
+        <div id="modalPrice" style="font-weight:700;color:var(--accent);margin-top:6px"></div>
+        <div style="color:var(--muted);margin-top:8px" id="modalDesc"></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="modalAdd" class="btn btn-primary">Add to Cart</button>
+          <button id="modalWishlist" class="btn btn-outline">Add to Wishlist</button>
+          <button id="modalBuy" class="btn btn-outline">Buy Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login/Register Modal -->
+  <div id="authModal" class="modal-backdrop" style="display:none">
+    <div class="modal" role="dialog" aria-modal="true" style="max-width:720px">
+      <div>
+        <h3 id="authTitle">Sign In</h3>
+        <div id="authMsg" class="small"></div>
+        <form id="loginForm" style="margin-top:12px">
+          <div class="row"><input id="loginEmail" placeholder="Email" /></div>
+          <div class="row" style="margin-top:8px"><input id="loginPassword" type="password" placeholder="Password" /></div>
+          <div style="margin-top:8px;display:flex;gap:8px"><button type="button" id="doLogin" class="btn btn-primary">Sign In</button><button type="button" id="showRegisterBtn" class="btn btn-outline">Create account</button></div>
+          <div id="loginError" class="error"></div>
+        </form>
+      </div>
+      <div>
+        <h3 id="regTitle">Create Account</h3>
+        <form id="registerForm" style="margin-top:12px">
+          <div class="row"><input id="regName" placeholder="Full name" /></div>
+          <div class="row" style="margin-top:8px"><input id="regEmail" placeholder="Email" /></div>
+          <div class="row" style="margin-top:8px"><input id="regPhone" placeholder="Phone (10 digits)" /></div>
+          <div class="row" style="margin-top:8px"><input id="regPassword" type="password" placeholder="Password (min 8 chars, 1 number)" /></div>
+          <div class="row" style="margin-top:8px"><input id="regConfirm" type="password" placeholder="Confirm password" /></div>
+          <div style="margin-top:8px;display:flex;gap:8px"><button type="button" id="doRegister" class="btn btn-primary">Register</button><button type="button" id="showLoginBtn" class="btn btn-outline">Back to Sign In</button></div>
+          <div id="regError" class="error"></div>
+          <div id="regSuccess" class="success"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Demo Data ----------
+    const PRODUCTS = [
+      {id:101,title:'Gamer Xtreme Prebuilt - RTX 4070 Ti',price:154999,brand:'ApexSystems',img:'https://via.placeholder.com/600x400?text=Gamer+Xtreme',rating:4.8,cat:'Prebuilt Desktops',desc:'Intel i7-13700KF, 32GB DDR5, 1TB NVMe SSD, RTX 4070 Ti, 750W Gold PSU.'},
+      {id:201,title:'NVIDIA GeForce RTX 4080',price:124999,brand:'NVIDIA',img:'https://via.placeholder.com/600x400?text=RTX+4080',rating:4.9,cat:'GPUs',desc:'High-end GPU for 4K gaming and content creation.'},
+      {id:301,title:'Ultrawide Monitor 34" 144Hz',price:39999,brand:'ViewMax',img:'https://via.placeholder.com/600x400?text=34in+Ultrawide',rating:4.7,cat:'Monitors',desc:'3440x1440, 144Hz, IPS — ideal for multitasking & gaming.'},
+      {id:401,title:'Mechanical Keyboard - RGB (Blue)',price:4999,brand:'KeyForge',img:'https://via.placeholder.com/600x400?text=Mechanical+Keyboard',rating:4.5,cat:'Keyboards',desc:'Hot-swappable switches, full RGB.'},
+      {id:501,title:'NVMe SSD 2TB',price:8999,brand:'FlashCore',img:'https://via.placeholder.com/600x400?text=2TB+NVMe',rating:4.7,cat:'Storage',desc:'3,500 MB/s sequential read, compact M.2.'}
+    ];
+
+    // Demo user/orders/wishlist/reviews data (stored in localStorage to persist across reloads)
+    const SAMPLE_USERS = JSON.parse(localStorage.getItem('shoply_demo_users') || '[]');
+    let USERS = SAMPLE_USERS.length ? SAMPLE_USERS : [];
+    let state = {
+      products: [...PRODUCTS],
+      cart: JSON.parse(localStorage.getItem('shoply_cart') || '[]'),
+      wishlist: JSON.parse(localStorage.getItem('shoply_wishlist') || '[]'),
+      orders: JSON.parse(localStorage.getItem('shoply_orders') || '[]'),
+      reviews: JSON.parse(localStorage.getItem('shoply_reviews') || JSON.stringify([
+        {id:1,user:'Anita',productId:101,text:'Excellent gaming rig!',rating:5},
+        {id:2,user:'Rishi',productId:401,text:'Keys feel great, loud though.',rating:4}
+      ])),
+      currentUser: JSON.parse(localStorage.getItem('shoply_current_user') || 'null')
+    };
+
+    // ---------- Helpers ----------
+    function formatPrice(n){ return n.toLocaleString('en-IN'); }
+    function persistAll(){ localStorage.setItem('shoply_cart', JSON.stringify(state.cart)); localStorage.setItem('shoply_wishlist', JSON.stringify(state.wishlist)); localStorage.setItem('shoply_orders', JSON.stringify(state.orders)); localStorage.setItem('shoply_reviews', JSON.stringify(state.reviews)); localStorage.setItem('shoply_demo_users', JSON.stringify(USERS)); localStorage.setItem('shoply_current_user', JSON.stringify(state.currentUser)); }
+
+    // ---------- Rendering ----------
+    const productsGrid = document.getElementById('productsGrid');
+    const resultsCount = document.getElementById('resultsCount');
+    const cartPanel = document.getElementById('cartPanel');
+    const cartItemsEl = document.getElementById('cartItems');
+    const cartTotalEl = document.getElementById('cartTotal');
+    const cartCount = document.getElementById('cartCount');
+    const dynamicArea = document.getElementById('dynamicArea');
+
+    function renderProducts(){ productsGrid.innerHTML=''; state.products.forEach(p=>{ const card = document.createElement('div'); card.className='card'; card.innerHTML = `\n        <div class="thumb"><img src="${p.img}" alt="${p.title}" /></div>\n        <div class="title">${p.title}</div>\n        <div class="meta">${p.brand} • ${p.rating} ★</div>\n        <div class="price">₹${formatPrice(p.price)}</div>\n        <div class="actions">\n          <button class="btn btn-outline" onclick='openDetail(${p.id})'>Details</button>\n          <button class="btn btn-primary" onclick='addToCart(${p.id})'>Add</button>\n        </div>\n      `; productsGrid.appendChild(card); }); resultsCount.textContent = state.products.length; }
+
+    function renderCart(){ cartItemsEl.innerHTML=''; if(state.cart.length===0){ cartItemsEl.innerHTML='<div style="color:var(--muted)">Your cart is empty.</div>'; cartPanel.style.display='none'; cartCount.textContent='0'; return; } cartPanel.style.display='flex'; let total=0; state.cart.forEach(item=>{ total += item.qty*item.price; const row = document.createElement('div'); row.className='cart-item'; row.innerHTML = `\n        <img src="${item.img}" alt="${item.title}" />\n        <div style="flex:1">\n          <div style="font-weight:600">${item.title}</div>\n          <div style="font-size:13px;color:var(--muted)">₹${formatPrice(item.price)} x ${item.qty}</div>\n          <div style="margin-top:6px;display:flex;gap:6px">\n            <button class="btn btn-outline" onclick='changeQty(${item.id}, -1)'>−</button>\n            <button class="btn btn-outline" onclick='changeQty(${item.id}, 1)'>+</button>\n            <button class="btn btn-outline" onclick='removeFromCart(${item.id})'>Remove</button>\n          </div>\n        </div>\n      `; cartItemsEl.appendChild(row); }); cartTotalEl.textContent = formatPrice(total); cartCount.textContent = state.cart.reduce((s,i)=>s+i.qty,0); }
+
+    // ---------- Product Modal ----------
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalImg = document.getElementById('modalImg');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalPrice = document.getElementById('modalPrice');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalAdd = document.getElementById('modalAdd');
+    const modalWishlist = document.getElementById('modalWishlist');
+
+    window.openDetail = function(id){ const p = state.products.find(x=>x.id===id); if(!p) return; modalImg.src=p.img; modalTitle.textContent=p.title; modalPrice.textContent='₹'+formatPrice(p.price); modalDesc.textContent=p.desc; modalAdd.onclick=()=>{ addToCart(id); closeModal(); }; modalWishlist.onclick=()=>{ toggleWishlist(id); closeModal(); }; modalBackdrop.style.display='flex'; }
+    function closeModal(){ modalBackdrop.style.display='none'; }
+
+    // ---------- Cart actions ----------
+    window.addToCart = function(id){ const p = state.products.find(x=>x.id===id); if(!p) return; const existing = state.cart.find(c=>c.id===id); if(existing) existing.qty+=1; else state.cart.push({...p,qty:1}); persistAll(); renderCart(); alert('Added to cart: '+p.title); }
+    window.removeFromCart = function(id){ state.cart = state.cart.filter(c=>c.id!==id); persistAll(); renderCart(); }
+    window.changeQty = function(id, delta){ const it=state.cart.find(c=>c.id===id); if(!it) return; it.qty+=delta; if(it.qty<=0) state.cart=state.cart.filter(c=>c.id!==id); persistAll(); renderCart(); }
+
+    // ---------- Wishlist ----------
+    function toggleWishlist(id){ const p=state.products.find(x=>x.id===id); if(!p) return; const exists=state.wishlist.find(w=>w.id===id); if(exists){ state.wishlist=state.wishlist.filter(w=>w.id!==id); alert('Removed from wishlist'); } else { state.wishlist.push({...p}); alert('Added to wishlist'); } persistAll(); }
+
+    function renderWishlist(){ dynamicArea.innerHTML=''; const box = document.createElement('div'); box.className='panel'; const title = document.createElement('h3'); title.textContent='Your Wishlist'; box.appendChild(title); if(state.wishlist.length===0){ const n = document.createElement('div'); n.className='small'; n.textContent='Wishlist is empty.'; box.appendChild(n); } else { state.wishlist.forEach(i=>{ const row=document.createElement('div'); row.style.display='flex'; row.style.gap='10px'; row.style.alignItems='center'; row.style.marginTop='10px'; row.innerHTML=`<img src="${i.img}" style="width:80px;height:50px;object-fit:cover;border-radius:6px"/><div style="flex:1"><div style="font-weight:600">${i.title}</div><div class="small">₹${formatPrice(i.price)}</div></div><div><button class="btn btn-outline" onclick='addToCart(${i.id})'>Add</button><button class="btn btn-outline" onclick='toggleWishlist(${i.id})'>Remove</button></div>`; box.appendChild(row); }); }
+      dynamicArea.appendChild(box);
+    }
+
+    // ---------- Orders ----------
+    function placeOrder(){ if(!state.currentUser){ alert('Please sign in to place order.'); return; } if(state.cart.length===0){ alert('Cart empty'); return; } const order = { id: Date.now(), date: new Date().toLocaleString(), items: [...state.cart], total: state.cart.reduce((s,i)=>s+i.price*i.qty,0), user: state.currentUser.email}; state.orders.push(order); state.cart=[]; persistAll(); renderCart(); alert('Order placed (simulated). Order ID: '+order.id); }
+
+    function renderOrders(){ dynamicArea.innerHTML=''; const box=document.createElement('div'); box.className='panel'; const title=document.createElement('h3'); title.textContent='Your Orders'; box.appendChild(title); const userOrders = state.currentUser ? state.orders.filter(o=>o.user===state.currentUser.email) : []; if(userOrders.length===0){ const n=document.createElement('div'); n.className='small'; n.textContent='No orders yet.'; box.appendChild(n); } else { userOrders.forEach(o=>{ const ord=document.createElement('div'); ord.style.borderTop='1px solid #f0f0f0'; ord.style.paddingTop='8px'; ord.style.marginTop='8px'; ord.innerHTML = `<div style="font-weight:600">Order #${o.id} • ${o.date}</div><div class="small">Total: ₹${formatPrice(o.total)}</div>`; o.items.forEach(it=>{ const r=document.createElement('div'); r.className='small'; r.textContent = `${it.title} — ₹${formatPrice(it.price)} x ${it.qty}`; ord.appendChild(r); }); box.appendChild(ord); }); }
+      dynamicArea.appendChild(box);
+    }
+
+    // ---------- Reviews ----------
+    function renderReviews(){ dynamicArea.innerHTML=''; const box=document.createElement('div'); box.className='panel'; const title=document.createElement('h3'); title.textContent='Comments & Reviews'; box.appendChild(title); state.reviews.forEach(r=>{ const p = state.products.find(p=>p.id===r.productId) || {}; const row=document.createElement('div'); row.style.borderTop='1px solid #f0f0f0'; row.style.paddingTop='8px'; row.style.marginTop='8px'; row.innerHTML = `<div style="font-weight:600">${r.user} • ${p.title || 'Product'}</div><div class="small">Rating: ${r.rating} ★</div><div style="margin-top:6px">${r.text}</div>`; box.appendChild(row); }); // add form to submit
+      const form=document.createElement('div'); form.style.marginTop='12px'; form.innerHTML = `
+        <h4>Add a review (demo)</h4>
+        <input id="revUser" placeholder="Your name" style="padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%"/>
+        <textarea id="revText" placeholder="Your comment" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <select id="revProduct">${state.products.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</select>
+          <select id="revRating"><option value="5">5</option><option value="4">4</option><option value="3">3</option></select>
+          <button class="btn btn-primary" id="submitReview">Submit</button>
+        </div>`; box.appendChild(form); dynamicArea.appendChild(box);
+      document.getElementById('submitReview').onclick = ()=>{ const user=document.getElementById('revUser').value.trim() || 'Anonymous'; const text=document.getElementById('revText').value.trim(); const pid=Number(document.getElementById('revProduct').value); const rating=Number(document.getElementById('revRating').value); if(!text){ alert('Please write a comment'); return; } state.reviews.push({id:Date.now(),user,text,productId:pid,rating}); persistAll(); renderReviews(); } }
+
+    // ---------- Support & Reporting ----------
+    function renderSupport(){ dynamicArea.innerHTML=''; const box=document.createElement('div'); box.className='panel'; box.innerHTML = `
+      <h3>Customer Care</h3>
+      <div class="small">Email: support@shoply.example</div>
+      <div class="small">Phone: +91 80 0000 0000 (Mon-Fri 9am-6pm)</div>
+      <div style="margin-top:8px"><button class="btn btn-outline" id="contactFormBtn">Request callback / Create ticket</button></div>
+    `; dynamicArea.appendChild(box); document.getElementById('contactFormBtn').onclick = ()=>{ renderContactForm(); } }
+
+    function renderContactForm(){ dynamicArea.innerHTML=''; const box=document.createElement('div'); box.className='panel'; box.innerHTML = `
+      <h3>Contact Support</h3>
+      <div class="small">Describe your issue and we'll simulate creating a ticket.</div>
+      <input id="ticketName" placeholder="Your name" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%"/>
+      <input id="ticketEmail" placeholder="Email" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%"/>
+      <textarea id="ticketMsg" placeholder="Message" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%"></textarea>
+      <div style="margin-top:8px"><button class="btn btn-primary" id="createTicket">Create Ticket</button></div>
+    `; dynamicArea.appendChild(box); document.getElementById('createTicket').onclick = ()=>{ const name=document.getElementById('ticketName').value.trim(); const email=document.getElementById('ticketEmail').value.trim(); const msg=document.getElementById('ticketMsg').value.trim(); if(!name||!email||!msg){ alert('Please fill all fields'); return; } alert('Ticket created (simulated). Our team will contact ' + email); dynamicArea.innerHTML=''; renderSupport(); } }
+
+    function renderReport(){ dynamicArea.innerHTML=''; const box=document.createElement('div'); box.className='panel'; box.innerHTML = `
+      <h3>Reporting Options</h3>
+      <div class="small">If you see a problematic product or review, file a report here (demo).</div>
+      <select id="reportType" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%">
+        <option value="product">Product issue</option>
+        <option value="review">Review abuse</option>
+        <option value="other">Other</option>
+      </select>
+      <textarea id="reportMsg" placeholder="Describe the issue" style="margin-top:8px;padding:8px;border-radius:8px;border:1px solid #e6e6e6;width:100%"></textarea>
+      <div style="margin-top:8px"><button class="btn btn-primary" id="sendReport">Send Report</button></div>
+    `; dynamicArea.appendChild(box); document.getElementById('sendReport').onclick = ()=>{ const t=document.getElementById('reportType').value; const m=document.getElementById('reportMsg').value.trim(); if(!m){ alert('Describe the issue'); return; } alert('Report submitted (demo): ' + t); renderReport(); } }
+
+    // ---------- Auth: Validation & Flows ----------
+    const authModal = document.getElementById('authModal');
+    const authTitle = document.getElementById('authTitle');
+    const regError = document.getElementById('regError');
+    const regSuccess = document.getElementById('regSuccess');
+    const loginError = document.getElementById('loginError');
+
+    function validateEmail(email){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+    function validatePhone(phone){ return /^\d{10}$/.test(phone); }
+    function validatePassword(p){ return p.length>=8 && /\d/.test(p); }
+
+    document.getElementById('openRegister').addEventListener('click', ()=>{ authModal.style.display='flex'; authTitle.textContent='Sign In'; document.getElementById('registerForm').style.display='block'; document.getElementById('loginForm').style.display='block'; regError.textContent=''; regSuccess.textContent=''; loginError.textContent=''; });
+    document.getElementById('loginBtn').addEventListener('click', ()=>{ authModal.style.display='flex'; authTitle.textContent='Sign In'; document.getElementById('registerForm').style.display='block'; document.getElementById('loginForm').style.display='block'; });
+    document.getElementById('showRegisterBtn').addEventListener('click', ()=>{ /* focus register side */ document.getElementById('regEmail').focus(); });
+    document.getElementById('showLoginBtn').addEventListener('click', ()=>{ /* focus login side */ document.getElementById('loginEmail').focus(); });
+
+    document.getElementById('doRegister').addEventListener('click', ()=>{
+      regError.textContent=''; regSuccess.textContent='';
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const pass = document.getElementById('regPassword').value;
+      const conf = document.getElementById('regConfirm').value;
+      if(!name){ regError.textContent='Full name is required.'; return; }
+      if(!validateEmail(email)){ regError.textContent='Enter a valid email address.'; return; }
+      if(!validatePhone(phone)){ regError.textContent='Phone must be 10 digits.'; return; }
+      if(!validatePassword(pass)){ regError.textContent='Password must be at least 8 characters and include a number.'; return; }
+      if(pass !== conf){ regError.textContent='Password and confirm password do not match.'; return; }
+      if(USERS.find(u=>u.email===email)){ regError.textContent='An account with this email already exists.'; return; }
+      const user = { name, email, phone, password: pass }; USERS.push(user); state.currentUser = { name, email }; persistAll(); regSuccess.textContent='Registration successful — you are signed in.'; updateAccountUI(); setTimeout(()=>{ authModal.style.display='none'; },900);
+    });
+
+    document.getElementById('doLogin').addEventListener('click', ()=>{
+      loginError.textContent='';
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      if(!validateEmail(email)){ loginError.textContent='Enter a valid email.'; return; }
+      if(!pass){ loginError.textContent='Enter your password.'; return; }
+      const user = USERS.find(u=>u.email===email && u.password===pass);
+      if(!user){ loginError.textContent='Invalid credentials (demo).'; return; }
+      state.currentUser = { name: user.name, email: user.email }; persistAll(); updateAccountUI(); authModal.style.display='none'; alert('Signed in as ' + user.name);
+    });
+
+    document.getElementById('modalClose').addEventListener('click', ()=>{ closeModal(); });
+    document.getElementById('modalBackdrop').addEventListener('click', (e)=>{ if(e.target===document.getElementById('modalBackdrop')) closeModal(); });
+
+    function updateAccountUI(){ const el = document.getElementById('accountSummary'); if(state.currentUser){ el.innerHTML = `<div style="font-weight:600">${state.currentUser.name}</div><div class="small">${state.currentUser.email}</div><div style="margin-top:8px"><button class="btn btn-outline" id="signOutBtn">Sign out</button></div>`; document.getElementById('signOutBtn').onclick = ()=>{ state.currentUser=null; persistAll(); updateAccountUI(); alert('Signed out'); }; } else { el.textContent='Not signed in.'; } }
+
+    // ---------- Section switcher ----------
+    function showSection(key){ if(key==='orders') renderOrders(); else if(key==='wishlist') renderWishlist(); else if(key==='reviews') renderReviews(); else if(key==='support') renderSupport(); else if(key==='report') renderReport(); }
+
+    // ---------- Init ----------
+    document.getElementById('searchBtn').addEventListener('click', ()=>{ /* simple search */ const q=document.getElementById('searchInput').value.trim().toLowerCase(); if(!q){ renderProducts(); return; } state.products = PRODUCTS.filter(p=> (p.title + p.brand + p.desc).toLowerCase().includes(q)); renderProducts(); });
+    document.getElementById('cartToggle').addEventListener('click', ()=>{ cartPanel.style.display = cartPanel.style.display==='none' ? 'flex' : 'none'; });
+    document.getElementById('checkoutBtn').addEventListener('click', ()=>{ placeOrder(); });
+
+    // initial render and persistence
+    renderProducts(); renderCart(); updateAccountUI();
+  </script>
+</body>
+</html>
